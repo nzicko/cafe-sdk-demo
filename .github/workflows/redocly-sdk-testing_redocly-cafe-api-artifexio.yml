@@ -4,6 +4,8 @@ on:
     tags: ['@testing_redocly/cafe-api-artifexio@*']
 permissions:
   contents: read
+env:
+  REGISTRY_HOST: dev-verdaccio.redocly.host:8000
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -17,7 +19,7 @@ jobs:
           node-version: 24
       - run: npm install && npm run build
       - env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_STAGE_TOKEN }}
+          VERDACCIO_AUTH: ${{ secrets.VERDACCIO_AUTH }}
         run: |
-          if [ -n "$NODE_AUTH_TOKEN" ]; then npm stage publish --access public
-          else npm publish --access public; fi
+          echo "//${REGISTRY_HOST}/:_auth=\${VERDACCIO_AUTH}" >> ~/.npmrc
+          npm publish --access public --registry "http://${REGISTRY_HOST}/"
