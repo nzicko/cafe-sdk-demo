@@ -2,370 +2,965 @@
 // Source: OpenAPI description. Re-run `redocly generate-client` to update.
 
 /**
- * Redocly Museum API (v1.1.1)
- * Adam was here. Imaginary, but delightful Museum API for interacting with museum services and information. Built with love by Redocly.
+ * Redocly Cafe (v1.0.0)
+ * Demo API for cafe operators (not customers) to manage menus, orders, and revenue.
+ * Create API credentials and try it yourself in a realistic OpenAPI workflow.
+ *
  */
 
-/**
- * Type of ticket being purchased. Use `general` for regular museum entry and `event` for tickets to special events.
- */
-export type TicketType = "event" | "general";
-
-export const TicketType = {
-    event: "event",
-    general: "general"
-} as const;
-
-/**
- * @format date
- */
-export type Date_2 = string;
-
-/**
- * Email address for ticket purchaser.
- * @format email
- */
-export type Email = string;
-
-/**
- * Phone number for the ticket purchaser (optional).
- */
-export type Phone = string;
-
-/**
- * Request payload used for purchasing museum tickets.
- */
-export type BuyMuseumTicketsRequest = {
-    ticketType: TicketType;
+export type Page = {
     /**
-     * Unique identifier for a special event. Required if purchasing tickets for the museum's special events.
+     * Use with the `after` query parameter to load the next page of data.
+     * When `null`, there is no next page.
+     * The cursor is opaque and internal structure is subject to change.
      */
-    eventId?: EventId;
+    nextPage: string | null;
     /**
-     * Date that the ticket is valid for.
+     * Use with the `before` query parameter to load the previous page of data.
+     * When `null`, there is no previous page.
+     * The cursor is opaque and internal structure is subject to change.
      */
-    ticketDate: Date_2;
-    email: Email;
-    phone?: Phone;
+    previousPage: string | null;
+    /**
+     * Value showing how many items are in the page limit.
+     * @minimum 1
+     * @maximum 100
+     */
+    limit: number;
 };
 
-/**
- * Confirmation message after a ticket purchase.
- */
-export type TicketMessage = string;
-
-/**
- * Unique identifier for museum ticket. Generated when purchased.
- * @format uuid
- */
-export type TicketId = string;
-
-/**
- * Unique confirmation code used to verify ticket purchase.
- */
-export type TicketConfirmation = string;
-
-/**
- * Details for a museum ticket after a successful purchase.
- */
-export type BuyMuseumTicketsResponse = {
-    message: TicketMessage;
-    eventName?: EventName;
-    ticketId: TicketId;
-    ticketType: TicketType;
+export type MenuBaseItem = {
     /**
-     * Date the ticket is valid for.
+     * Created date.
+     * @format date-time
      */
-    ticketDate: Date_2;
-    confirmationCode: TicketConfirmation;
+    readonly createdAt: string;
+    /**
+     * Updated date.
+     * @format date-time
+     */
+    readonly updatedAt: string;
+    /**
+     * Menu item ID. Unique identifier prefixed with `prd_`.
+     * @pattern ^prd_[0-9abcdefghjkmnpqrstvwxyz]{26}$
+     */
+    readonly id: string;
+    /**
+     * Entity name.
+     */
+    readonly object: "menuItem";
+    /**
+     * Menu item name.
+     * @minLength 1
+     * @maxLength 50
+     */
+    name: string;
+    /**
+     * Price in cents.
+     * @minimum 0
+     */
+    price: number;
+    /**
+     * Photo of the menu item. Must be a PNG image less than 1MB in size.
+     * @format binary
+     */
+    photo?: Blob | null;
+    /**
+     * Photo URL of the menu item.
+     * @format uri
+     */
+    readonly photoUrl?: string;
+    photoTextDescription?: string | null;
 };
 
-/**
- * Image of a ticket with a QR code used for museum or event entry.
- * @format binary
- */
-export type GetTicketCodeResponse = Blob;
-
-/**
- * List of museum operating hours for consecutive days.
- */
-export type GetMuseumHoursResponse = MuseumDailyHours[];
-
-/**
- * Daily operating hours for the museum.
- */
-export type MuseumDailyHours = {
+export type Beverage = {
     /**
-     * Date the operating hours apply to.
+     * Menu item category.
      */
-    date: Date_2;
+    category: "beverage";
     /**
-     * Time the museum opens on a specific date. Uses 24 hour time format (`HH:mm`).
-     * @pattern ^([01]\d|2[0-3]):?([0-5]\d)$
+     * Size of the beverage in milliliters.
+     * @exclusiveMinimum 0
      */
-    timeOpen: string;
+    volume: number;
     /**
-     * Time the museum closes on a specific date. Uses 24 hour time format (`HH:mm`).
-     * @pattern ^([01]\d|2[0-3]):?([0-5]\d)$
+     * Indicates if the beverage contains caffeine.
      */
-    timeClose: string;
-};
+    containsCaffeine: boolean;
+} & MenuBaseItem;
 
-/**
- * Identifier for a special event.
- * @format uuid
- */
-export type EventId = string;
+export type Dessert = {
+    /**
+     * Menu item category.
+     */
+    category: "dessert";
+    /**
+     * Amount of calories.
+     * @exclusiveMinimum 0
+     */
+    calories: number;
+} & MenuBaseItem;
 
-/**
- * Name of the special event.
- */
-export type EventName = string;
+export type MenuItem = Beverage | Dessert;
 
-/**
- * Location where the special event is held.
- */
-export type EventLocation = string;
-
-/**
- * Description of the special event.
- */
-export type EventDescription = string;
-
-/**
- * List of planned dates for the special event.
- */
-export type EventDates = Date_2[];
-
-/**
- * Price of a ticket for the special event.
- * @format float
- */
-export type EventPrice = number;
-
-/**
- * Request payload for creating new special events at the museum.
- */
-export type CreateSpecialEventRequest = {
-    name: EventName;
-    location: EventLocation;
-    eventDescription: EventDescription;
-    dates: EventDates;
-    price: EventPrice;
-};
-
-/**
- * Request payload for updating an existing special event. Only included fields are updated in the event.
- */
-export type UpdateSpecialEventRequest = {
-    name?: EventName;
-    location?: EventLocation;
-    eventDescription?: EventDescription;
-    dates?: EventDates;
-    price?: EventPrice;
-};
-
-/**
- * List of upcoming special events.
- */
-export type ListSpecialEventsResponse = SpecialEventResponse[];
-
-/**
- * Information about a special event.
- */
-export type SpecialEventResponse = {
-    eventId: EventId;
-    name: EventName;
-    location: EventLocation;
-    eventDescription: EventDescription;
-    dates: EventDates;
-    price: EventPrice;
+export type MenuItemList = {
+    /**
+     * Entity name.
+     */
+    object: "list";
+    page: Page;
+    items: MenuItem[];
 };
 
 export type Error_2 = {
-    type?: string;
-    title?: string;
+    /**
+     * URI reference that identifies the problem type.
+     * @format uri-reference
+     */
+    type: string;
+    /**
+     * Short summary of the problem type.
+     */
+    title: string;
+    /**
+     * HTTP status code generated by the origin server for this occurrence of the problem.
+     * @minimum 100
+     * @exclusiveMaximum 600
+     * @format int32
+     */
+    status: number;
+    /**
+     * URI reference that identifies the specific occurrence of the problem, e.g. by adding a fragment identifier or sub-path to the problem type.
+     * Can be used to locate the root of this problem in the source code.
+     * @format uri-reference
+     */
+    instance?: string;
+    /**
+     * Additional error details.
+     */
+    details?: Record<string, unknown>;
 };
 
-export type GetMuseumHoursResult = GetMuseumHoursResponse;
+/**
+ * Order status.
+ */
+export type OrderStatus = "placed" | "preparing" | "completed" | "canceled";
 
-export type GetMuseumHoursQuery = {
+export const OrderStatus = {
+    placed: "placed",
+    preparing: "preparing",
+    completed: "completed",
+    canceled: "canceled"
+} as const;
+
+export type Order = {
     /**
-     * Starting date to retrieve future operating hours from. Defaults to today's date.
-     * @format date
+     * Order ID. Unique identifier prefixed with `ord_`.
+     * @pattern ^ord_[0-9abcdefghjkmnpqrstvwxyz]{26}$
+     * @format ulid
      */
-    startDate?: string;
+    readonly id?: string;
     /**
-     * Page number to retrieve.
+     * Entity name.
      */
-    page?: number;
+    readonly object?: "order";
     /**
-     * Number of days per page.
-     * @maximum 30
+     * Name of the customer who placed the order.
+     * Must start and end with a letter, and can contain letters, spaces, hyphens, and apostrophes (e.g., "John Doe", "Mary-Jane", "O'Brien").
+     * @minLength 1
+     * @maxLength 100
+     * @pattern ^[A-Za-z]+(?:[\s'-][A-Za-z]+)*$
+     */
+    customerName: string;
+    readonly status?: OrderStatus;
+    /**
+     * Total order price in cents.
+     * @minimum 0
+     */
+    readonly totalPrice?: number;
+    /**
+     * Created date.
+     * @format date-time
+     */
+    readonly createdAt?: string;
+    /**
+     * Updated date.
+     * @format date-time
+     */
+    readonly updatedAt?: string;
+    /**
+     * List of items to include in the order.
+     * @minItems 1
+     */
+    orderItems: {
+        /**
+         * ID of the menu item to add to the order.
+         * @format ulid
+         */
+        menuItemId: string;
+        /**
+         * Quantity of the menu item.
+         * @minimum 1
+         */
+        quantity: number;
+        /**
+         * Discount amount in cents (absolute value).
+         * @minimum 0
+         */
+        discount?: number;
+        /**
+         * Optional comment for the order item (e.g., "No sugar").
+         * @maxLength 500
+         */
+        comment?: string;
+    }[];
+};
+
+export type OrderList = {
+    /**
+     * Entity name.
+     */
+    object: "list";
+    page: Page;
+    items: Order[];
+};
+
+export type OrderItem = {
+    /**
+     * ID of the menu item to add to the order.
+     */
+    menuItemId: string;
+    /**
+     * Menu item that is part of the order.
+     */
+    readonly menuItem?: MenuItem;
+    /**
+     * Quantity of the menu item.
+     * @minimum 1
+     */
+    quantity: number;
+    /**
+     * Discount amount in cents (absolute value).
+     * @minimum 0
+     */
+    discount?: number;
+    /**
+     * Optional comment for the order item (e.g., "No sugar").
+     * @maxLength 500
+     */
+    comment?: string;
+};
+
+/**
+ * Revenue statistics for a given date range.
+ */
+export type RevenueStatistics = {
+    /**
+     * Total revenue in cents from completed orders.
+     * @minimum 0
+     * @format float
+     */
+    revenue: number;
+    /**
+     * Average order amount in cents (calculated from completed orders only).
+     * @minimum 0
+     * @format float
+     */
+    averageOrderAmount: number;
+    /**
+     * Total number of orders (all statuses) in the date range.
+     * @minimum 0
+     */
+    totalOrders: number;
+    /**
+     * Number of placed orders.
+     * @minimum 0
+     */
+    placedOrders: number;
+    /**
+     * Number of preparing orders.
+     * @minimum 0
+     */
+    preparingOrders: number;
+    /**
+     * Number of completed orders.
+     * @minimum 0
+     */
+    completedOrders: number;
+    /**
+     * Number of canceled orders.
+     * @minimum 0
+     */
+    canceledOrders: number;
+    /**
+     * Start date of the revenue calculation period.
+     * @format date-time
+     */
+    startDate: string;
+    /**
+     * End date of the revenue calculation period.
+     * @format date-time
+     */
+    endDate: string;
+};
+
+/**
+ * Client registration metadata fields per RFC 7591 Section 2, shared by both
+ * registration variants.
+ */
+export type RegisterClientMetadata = {
+    /**
+     * Human-readable client name, displayed on the authorization consent screen.
+     */
+    client_name?: string;
+    /**
+     * Space-separated list of scopes. Defaults to all available scopes.
+     * @pattern ^(menu:read|menu:write|orders:read|orders:write|revenue:read)( (menu:read|menu:write|orders:read|orders:write|revenue:read))*$
+     */
+    scope?: string;
+    /**
+     * Grant types the client may use.
+     * A refresh token is issued with `authorization_code` grant responses only when `refresh_token` is included here.
+     * The `client_credentials` grant never returns one (RFC 6749 Section 4.4.3).
+     */
+    grant_types?: ("authorization_code" | "client_credentials" | "refresh_token")[];
+    /**
+     * Requested client authentication method for the token endpoint, registered as client metadata and echoed in registration responses.
+     * Defaults to `client_secret_basic` (RFC 7591 Section 2).
+     * The token and revocation endpoints accept both methods for every client regardless.
+     */
+    token_endpoint_auth_method?: "client_secret_basic" | "client_secret_post";
+};
+
+/**
+ * Effective grant types include `authorization_code` — explicitly, or by default when `grant_types` is omitted. A non-empty `redirect_uris` is required. Other grant types (`client_credentials`, `refresh_token`) can be registered alongside.
+ */
+export type RegisterClientAuthorizationCode = {
+    /**
+     * Redirect URIs for the `authorization_code` grant.
+     * Compared with exact string matching at authorization time (RFC 6749 Section 3.1.2.3).
+     * @minItems 1
+     */
+    redirect_uris: string[];
+} & RegisterClientMetadata;
+
+/**
+ * `grant_types` is provided and does not include `authorization_code` — typically machine-to-machine clients using `client_credentials`. No redirect URI is needed.
+ */
+export type RegisterClientCredentials = RegisterClientMetadata & {
+    grant_types: unknown;
+};
+
+/**
+ * Client registration metadata per RFC 7591 Section 2, using the standard snake_case field names.
+ * All fields are optional, with one conditional exception.
+ * `redirect_uris` is required whenever the effective grant types include `authorization_code`.
+ * This requirement still applies when `grant_types` is omitted: `authorization_code` is part of the default (RFC 7591 Section 2).
+ */
+export type RegisterClientObject = RegisterClientAuthorizationCode | RegisterClientCredentials;
+
+/**
+ * OAuth2 client information response per RFC 7591 Section 3.2.1, using the standard snake_case field names.
+ * Returned by the registration endpoint and the RFC 7592 client configuration endpoint.
+ */
+export type OAuth2Client = {
+    /**
+     * Client identifier issued by the authorization server.
+     */
+    client_id: string;
+    /**
+     * Client secret issued by the authorization server. Store it securely.
+     */
+    client_secret: string;
+    /**
+     * Time when the client_id is issued, represented as seconds since epoch (RFC 7591).
+     * @format int64
+     */
+    client_id_issued_at: number;
+    /**
+     * Time at which the client_secret expires, represented as seconds since epoch. `0` indicates the secret does not expire (RFC 7591).
+     * @format int64
+     */
+    client_secret_expires_at: number;
+    /**
+     * URL of the client configuration endpoint for managing this client registration (RFC 7592).
+     * @format uri
+     */
+    registration_client_uri: string;
+    /**
+     * Bearer token for the client configuration endpoint (RFC 7592). Store it securely.
+     */
+    registration_access_token: string;
+    /**
+     * Client name (registered metadata). Omitted for clients registered without a name.
+     */
+    client_name?: string;
+    /**
+     * Registered redirect URIs.
+     */
+    redirect_uris: string[];
+    /**
+     * Registered grant types.
+     */
+    grant_types: ("authorization_code" | "client_credentials" | "refresh_token")[];
+    /**
+     * Space-separated registered scopes.
+     */
+    scope: string;
+    /**
+     * Registered token endpoint authentication method. Defaults to `client_secret_basic` when not requested at registration (RFC 7591 Section 2).
+     * The token and revocation endpoints accept both methods for every client regardless.
+     */
+    token_endpoint_auth_method: "client_secret_basic" | "client_secret_post";
+};
+
+/**
+ * OAuth2 error response, as defined by RFC 6749 Section 5.2 (token endpoint), RFC 7591 Section 3.2.2 (registration endpoint), and RFC 7009 (revocation endpoint).
+ * The OAuth2 endpoints return this shape instead of the `application/problem+json` format used by the rest of the API.
+ */
+export type OAuthError = {
+    /**
+     * Machine-readable error code.
+     */
+    error: "invalid_request" | "invalid_client" | "invalid_grant" | "unauthorized_client" | "unsupported_grant_type" | "unsupported_response_type" | "invalid_scope" | "invalid_client_metadata" | "invalid_redirect_uri" | "invalid_token" | "access_denied" | "server_error";
+    /**
+     * Human-readable explanation of the error.
+     */
+    error_description?: string;
+};
+
+/**
+ * Client registration update request per RFC 7592 Section 2.2: the full set of registration metadata, plus the required `client_id` of the client being updated.
+ * Omitted metadata fields are reset to their registration defaults.
+ */
+export type UpdateClientObject = RegisterClientObject & {
+    /**
+     * Required (RFC 7592 Section 2.2). Must match the client being updated. Credentials cannot be changed through this endpoint.
+     */
+    client_id: string;
+    /**
+     * Optional. If present, must match the client's current secret.
+     */
+    client_secret?: string;
+};
+
+/**
+ * Access token response per RFC 6749 Section 5.1.
+ */
+export type TokenResponse = {
+    /**
+     * The issued access token (opaque string).
+     */
+    access_token: string;
+    /**
+     * Type of the issued token.
+     */
+    token_type: "Bearer";
+    /**
+     * Access token lifetime in seconds.
+     */
+    expires_in: number;
+    /**
+     * Refresh token, returned for the `authorization_code` grant when the client is registered for the `refresh_token` grant type, and on every refresh (tokens rotate on use).
+     * Never returned for the `client_credentials` grant (RFC 6749 Section 4.4.3).
+     */
+    refresh_token?: string;
+    /**
+     * Space-separated scopes granted to the token.
+     */
+    scope?: string;
+};
+
+/**
+ * OAuth2 authorization server metadata per RFC 8414.
+ */
+export type AuthorizationServerMetadata = {
+    /**
+     * The authorization server's issuer identifier.
+     * @format uri
+     */
+    issuer: string;
+    /**
+     * @format uri
+     */
+    authorization_endpoint: string;
+    /**
+     * @format uri
+     */
+    token_endpoint: string;
+    /**
+     * Dynamic client registration endpoint (RFC 7591).
+     * @format uri
+     */
+    registration_endpoint?: string;
+    /**
+     * Token revocation endpoint (RFC 7009).
+     * @format uri
+     */
+    revocation_endpoint?: string;
+    scopes_supported?: string[];
+    response_types_supported: string[];
+    response_modes_supported?: string[];
+    grant_types_supported?: string[];
+    token_endpoint_auth_methods_supported?: string[];
+    revocation_endpoint_auth_methods_supported?: string[];
+    /**
+     * PKCE code challenge methods supported (RFC 7636).
+     */
+    code_challenge_methods_supported?: string[];
+    /**
+     * Whether authorization responses carry the `iss` parameter (RFC 9207).
+     */
+    authorization_response_iss_parameter_supported?: boolean;
+    /**
+     * @format uri
+     */
+    service_documentation?: string;
+};
+
+export type OrderNotification = {
+    /**
+     * Unique order identifier.
+     */
+    orderId: string;
+    orderStatus: OrderStatus;
+    /**
+     * When the event occurred.
+     * @format date-time
+     */
+    timestamp: string;
+};
+
+/**
+ * Narrow a `MenuItem` to `Beverage` via its `category` discriminant.
+ */
+export function isBeverage(value: MenuItem): value is Beverage {
+    return (value as Record<string, unknown>)["category"] === "beverage";
+}
+
+/**
+ * Narrow a `MenuItem` to `Dessert` via its `category` discriminant.
+ */
+export function isDessert(value: MenuItem): value is Dessert {
+    return (value as Record<string, unknown>)["category"] === "dessert";
+}
+
+export type ListMenuItemsResult = MenuItemList;
+
+export type ListMenuItemsQuery = {
+    /**
+     * Use the `nextPage` value as the `after` parameter to get the next page.
+     */
+    after?: string;
+    /**
+     * Use the `previousPage` value as the `before` parameter to get the previous page.
+     */
+    before?: string;
+    /**
+     * To sort by id in descending order use `-id`.
+     * To sort by id in ascending order use `id`.
+     */
+    sort?: string;
+    /**
+     * Filters the collection items using space-separated `field:value` pairs.
+     * See each list endpoint for the specific fields it supports.
+     *
+     * **Format:** `field1:value1 field2:value2`
+     *
+     * **Supported operators:**
+     * - `field:value` - exact match
+     * - `field:value1,value2` - match any of the comma-separated values (OR)
+     * - Time ranges (on date fields): use `30d` (30 days), `7d` (7 days), `1h` (1 hour), etc.
+     */
+    filter?: string;
+    /**
+     * Performs a case-insensitive text search across the endpoint's searchable fields,
+     * returning items where any of those fields contain the search term as a substring.
+     * See each list endpoint for the specific fields it searches.
+     */
+    search?: string;
+    /**
+     * Specify the number of results per page.
+     * If there is more data, use in combination with `after` to page through all results.
+     * @minimum 1
+     * @maximum 100
      */
     limit?: number;
 };
 
-export type GetMuseumHoursVariables = {
-    query?: GetMuseumHoursQuery;
+export type ListMenuItemsVariables = {
+    query?: ListMenuItemsQuery;
 };
 
-export type ListSpecialEventsResult = ListSpecialEventsResponse;
+export type CreateMenuItemResult = MenuItem;
 
-export type ListSpecialEventsQuery = {
+export type CreateMenuItemBody = FormData | ReadableStream;
+
+export type CreateMenuItemVariables = {
+    body: CreateMenuItemBody;
+};
+
+export type DeleteMenuItemResult = void;
+
+export type DeleteMenuItemPath = {
     /**
-     * Starting date to retrieve future operating hours from. Defaults to today's date.
-     * @format date
+     * ID of the menu item to retrieve.
+     * @pattern ^prd_[0-9abcdefghjkmnpqrstvwxyz]{26}$
+     */
+    menuItemId: string;
+};
+
+export type DeleteMenuItemVariables = {
+    path: DeleteMenuItemPath;
+};
+
+export type GetMenuItemPhotoResult = Blob | string;
+
+export type GetMenuItemPhotoPath = {
+    /**
+     * ID of the menu item to retrieve.
+     * @pattern ^prd_[0-9abcdefghjkmnpqrstvwxyz]{26}$
+     */
+    menuItemId: string;
+};
+
+export type GetMenuItemPhotoQuery = {
+    /**
+     * Photo size to retrieve.
+     */
+    photoSize?: "thumbnail" | "medium" | "large";
+};
+
+export type GetMenuItemPhotoVariables = {
+    path: GetMenuItemPhotoPath;
+    query?: GetMenuItemPhotoQuery;
+};
+
+export type ListOrdersResult = OrderList;
+
+export type ListOrdersQuery = {
+    /**
+     * Filters the collection items using space-separated `field:value` pairs.
+     * See each list endpoint for the specific fields it supports.
+     *
+     * **Format:** `field1:value1 field2:value2`
+     *
+     * **Supported operators:**
+     * - `field:value` - exact match
+     * - `field:value1,value2` - match any of the comma-separated values (OR)
+     * - Time ranges (on date fields): use `30d` (30 days), `7d` (7 days), `1h` (1 hour), etc.
+     */
+    filter?: string;
+    /**
+     * To sort by id in descending order use `-id`.
+     * To sort by id in ascending order use `id`.
+     */
+    sort?: string;
+    /**
+     * Specify the number of results per page.
+     * If there is more data, use in combination with `after` to page through all results.
+     * @minimum 1
+     * @maximum 100
+     */
+    limit?: number;
+    /**
+     * Use the `nextPage` value as the `after` parameter to get the next page.
+     */
+    after?: string;
+    /**
+     * Use the `previousPage` value as the `before` parameter to get the previous page.
+     */
+    before?: string;
+    /**
+     * Performs a case-insensitive text search across the endpoint's searchable fields,
+     * returning items where any of those fields contain the search term as a substring.
+     * See each list endpoint for the specific fields it searches.
+     */
+    search?: string;
+};
+
+export type ListOrdersVariables = {
+    query?: ListOrdersQuery;
+};
+
+export type CreateOrderResult = Order;
+
+export type CreateOrderBody = Omit<Order, "id" | "object" | "status" | "totalPrice" | "createdAt" | "updatedAt">;
+
+export type CreateOrderVariables = {
+    body: CreateOrderBody;
+};
+
+export type GetOrderByIdResult = Order;
+
+export type GetOrderByIdPath = {
+    /**
+     * ID of the order to retrieve.
+     * @pattern ^ord_[0-9abcdefghjkmnpqrstvwxyz]{26}$
+     */
+    orderId: string;
+};
+
+export type GetOrderByIdVariables = {
+    path: GetOrderByIdPath;
+};
+
+export type DeleteOrderResult = void;
+
+export type DeleteOrderPath = {
+    /**
+     * ID of the order to retrieve.
+     * @pattern ^ord_[0-9abcdefghjkmnpqrstvwxyz]{26}$
+     */
+    orderId: string;
+};
+
+export type DeleteOrderVariables = {
+    path: DeleteOrderPath;
+};
+
+export type UpdateOrderResult = Order;
+
+export type UpdateOrderPath = {
+    /**
+     * ID of the order to retrieve.
+     * @pattern ^ord_[0-9abcdefghjkmnpqrstvwxyz]{26}$
+     */
+    orderId: string;
+};
+
+export type UpdateOrderBody = {
+    status: OrderStatus;
+};
+
+export type UpdateOrderVariables = {
+    path: UpdateOrderPath;
+    body?: UpdateOrderBody;
+};
+
+export type ListOrderItemsResult = Omit<OrderItem, "menuItemId">[];
+
+export type ListOrderItemsQuery = {
+    /**
+     * Filters the collection items using space-separated `field:value` pairs.
+     * See each list endpoint for the specific fields it supports.
+     *
+     * **Format:** `field1:value1 field2:value2`
+     *
+     * **Supported operators:**
+     * - `field:value` - exact match
+     * - `field:value1,value2` - match any of the comma-separated values (OR)
+     * - Time ranges (on date fields): use `30d` (30 days), `7d` (7 days), `1h` (1 hour), etc.
+     */
+    filter?: string;
+};
+
+export type ListOrderItemsVariables = {
+    query?: ListOrderItemsQuery;
+};
+
+export type GetRevenueResult = RevenueStatistics;
+
+export type GetRevenueQuery = {
+    /**
+     * Start date for the revenue calculation period (ISO 8601 datetime format).
+     * Defaults to 30 days ago if not provided.
+     * @format date-time
      */
     startDate?: string;
     /**
-     * End of a date range to retrieve special events for. Defaults to 7 days after `startDate`.
-     * @format date
+     * End date for the revenue calculation period (ISO 8601 datetime format).
+     * Defaults to current time if not provided.
+     * @format date-time
      */
     endDate?: string;
+};
+
+export type GetRevenueVariables = {
+    query?: GetRevenueQuery;
+};
+
+export type RegisterOAuth2ClientResult = OAuth2Client;
+
+export type RegisterOAuth2ClientBody = RegisterClientObject;
+
+export type RegisterOAuth2ClientVariables = {
+    body: RegisterOAuth2ClientBody;
+};
+
+export type GetOAuth2ClientResult = OAuth2Client;
+
+export type GetOAuth2ClientPath = {
     /**
-     * Page number to retrieve.
+     * The client identifier issued at registration.
      */
-    page?: number;
+    clientId: string;
+};
+
+export type GetOAuth2ClientVariables = {
+    path: GetOAuth2ClientPath;
+};
+
+export type UpdateOAuth2ClientResult = OAuth2Client;
+
+export type UpdateOAuth2ClientPath = {
     /**
-     * Number of days per page.
-     * @maximum 30
+     * The client identifier issued at registration.
      */
-    limit?: number;
+    clientId: string;
 };
 
-export type ListSpecialEventsVariables = {
-    query?: ListSpecialEventsQuery;
+export type UpdateOAuth2ClientBody = UpdateClientObject;
+
+export type UpdateOAuth2ClientVariables = {
+    path: UpdateOAuth2ClientPath;
+    body: UpdateOAuth2ClientBody;
 };
 
-export type CreateSpecialEventResult = SpecialEventResponse;
+export type DeleteOAuth2ClientResult = void;
 
-export type CreateSpecialEventBody = CreateSpecialEventRequest;
-
-export type CreateSpecialEventVariables = {
-    body: CreateSpecialEventBody;
-};
-
-export type GetSpecialEventResult = SpecialEventResponse;
-
-export type GetSpecialEventPath = {
+export type DeleteOAuth2ClientPath = {
     /**
-     * Identifier for a special event.
-     * @format uuid
+     * The client identifier issued at registration.
      */
-    eventId: string;
+    clientId: string;
 };
 
-export type GetSpecialEventVariables = {
-    path: GetSpecialEventPath;
+export type DeleteOAuth2ClientVariables = {
+    path: DeleteOAuth2ClientPath;
 };
 
-export type DeleteSpecialEventResult = void;
+export type CreateAccessTokenResult = TokenResponse;
 
-export type DeleteSpecialEventPath = {
-    /**
-     * Identifier for a special event.
-     * @format uuid
-     */
-    eventId: string;
+export type CreateAccessTokenBody = URLSearchParams;
+
+export type CreateAccessTokenVariables = {
+    body: CreateAccessTokenBody;
 };
 
-export type DeleteSpecialEventVariables = {
-    path: DeleteSpecialEventPath;
+export type RevokeTokenResult = void;
+
+export type RevokeTokenBody = URLSearchParams;
+
+export type RevokeTokenVariables = {
+    body: RevokeTokenBody;
 };
 
-export type UpdateSpecialEventResult = SpecialEventResponse;
-
-export type UpdateSpecialEventPath = {
-    /**
-     * Identifier for a special event.
-     * @format uuid
-     */
-    eventId: string;
-};
-
-export type UpdateSpecialEventBody = UpdateSpecialEventRequest;
-
-export type UpdateSpecialEventVariables = {
-    path: UpdateSpecialEventPath;
-    body: UpdateSpecialEventBody;
-};
-
-export type BuyMuseumTicketsResult = BuyMuseumTicketsResponse;
-
-export type BuyMuseumTicketsBody = BuyMuseumTicketsRequest;
-
-export type BuyMuseumTicketsVariables = {
-    body: BuyMuseumTicketsBody;
-};
-
-export type GetTicketCodeResult = Blob;
-
-export type GetTicketCodePath = {
-    /**
-     * Identifier for a ticket to a museum event. Used to generate ticket image.
-     * @format uuid
-     */
-    ticketId: string;
-};
-
-export type GetTicketCodeVariables = {
-    path: GetTicketCodePath;
-};
+export type GetAuthorizationServerMetadataResult = AuthorizationServerMetadata;
 
 /**
  * Per-operation `args`/`result` shapes (plus `kind: 'sse'` for event streams) — the
  * type-level companion of `OPERATIONS` that gives `createClient<Ops>` its typed methods.
  */
 export type Ops = {
-    getMuseumHours: {
+    listMenuItems: {
         args: {
-            query?: GetMuseumHoursQuery;
+            query?: ListMenuItemsQuery;
         };
-        result: GetMuseumHoursResult;
+        result: ListMenuItemsResult;
     };
-    listSpecialEvents: {
+    createMenuItem: {
         args: {
-            query?: ListSpecialEventsQuery;
+            body: CreateMenuItemBody;
         };
-        result: ListSpecialEventsResult;
+        result: CreateMenuItemResult;
     };
-    createSpecialEvent: {
+    deleteMenuItem: {
         args: {
-            body: CreateSpecialEventBody;
+            path: DeleteMenuItemPath;
         };
-        result: CreateSpecialEventResult;
+        result: DeleteMenuItemResult;
     };
-    getSpecialEvent: {
+    getMenuItemPhoto: {
         args: {
-            path: GetSpecialEventPath;
+            path: GetMenuItemPhotoPath;
+            query?: GetMenuItemPhotoQuery;
         };
-        result: GetSpecialEventResult;
+        result: GetMenuItemPhotoResult;
     };
-    deleteSpecialEvent: {
+    listOrders: {
         args: {
-            path: DeleteSpecialEventPath;
+            query?: ListOrdersQuery;
         };
-        result: DeleteSpecialEventResult;
+        result: ListOrdersResult;
     };
-    updateSpecialEvent: {
+    createOrder: {
         args: {
-            path: UpdateSpecialEventPath;
-            body: UpdateSpecialEventBody;
+            body: CreateOrderBody;
         };
-        result: UpdateSpecialEventResult;
+        result: CreateOrderResult;
     };
-    buyMuseumTickets: {
+    getOrderById: {
         args: {
-            body: BuyMuseumTicketsBody;
+            path: GetOrderByIdPath;
         };
-        result: BuyMuseumTicketsResult;
+        result: GetOrderByIdResult;
     };
-    getTicketCode: {
+    deleteOrder: {
         args: {
-            path: GetTicketCodePath;
+            path: DeleteOrderPath;
         };
-        result: GetTicketCodeResult;
+        result: DeleteOrderResult;
+    };
+    updateOrder: {
+        args: {
+            path: UpdateOrderPath;
+            body?: UpdateOrderBody;
+        };
+        result: UpdateOrderResult;
+    };
+    listOrderItems: {
+        args: {
+            query?: ListOrderItemsQuery;
+        };
+        result: ListOrderItemsResult;
+    };
+    getRevenue: {
+        args: {
+            query?: GetRevenueQuery;
+        };
+        result: GetRevenueResult;
+    };
+    registerOAuth2Client: {
+        args: {
+            body: RegisterOAuth2ClientBody;
+        };
+        result: RegisterOAuth2ClientResult;
+    };
+    getOAuth2Client: {
+        args: {
+            path: GetOAuth2ClientPath;
+        };
+        result: GetOAuth2ClientResult;
+    };
+    updateOAuth2Client: {
+        args: {
+            path: UpdateOAuth2ClientPath;
+            body: UpdateOAuth2ClientBody;
+        };
+        result: UpdateOAuth2ClientResult;
+    };
+    deleteOAuth2Client: {
+        args: {
+            path: DeleteOAuth2ClientPath;
+        };
+        result: DeleteOAuth2ClientResult;
+    };
+    createAccessToken: {
+        args: {
+            body: CreateAccessTokenBody;
+        };
+        result: CreateAccessTokenResult;
+    };
+    revokeToken: {
+        args: {
+            body: RevokeTokenBody;
+        };
+        result: RevokeTokenResult;
+    };
+    getAuthorizationServerMetadata: {
+        args: {};
+        result: GetAuthorizationServerMetadataResult;
     };
 };
 
@@ -375,14 +970,24 @@ export type Ops = {
  * tags) for cache keys, tracing span names, and request logging.
  */
 export const OPERATIONS = {
-    getMuseumHours: { id: "getMuseumHours", method: "GET", path: "/museum-hours", tags: ["Operations"], params: [{ name: "startDate", in: "query" }, { name: "page", in: "query" }, { name: "limit", in: "query" }], security: [[{ scheme: "MuseumPlaceholderAuth", kind: "basic" }]] },
-    listSpecialEvents: { id: "listSpecialEvents", method: "GET", path: "/special-events", tags: ["Events"], params: [{ name: "startDate", in: "query" }, { name: "endDate", in: "query" }, { name: "page", in: "query" }, { name: "limit", in: "query" }], security: [[{ scheme: "MuseumPlaceholderAuth", kind: "basic" }]] },
-    createSpecialEvent: { id: "createSpecialEvent", method: "POST", path: "/special-events", tags: ["Events"], body: { contentType: "application/json" }, security: [[{ scheme: "MuseumPlaceholderAuth", kind: "basic" }]] },
-    getSpecialEvent: { id: "getSpecialEvent", method: "GET", path: "/special-events/{eventId}", tags: ["Events"], params: [{ name: "eventId", in: "path" }], security: [[{ scheme: "MuseumPlaceholderAuth", kind: "basic" }]] },
-    deleteSpecialEvent: { id: "deleteSpecialEvent", method: "DELETE", path: "/special-events/{eventId}", tags: ["Events"], params: [{ name: "eventId", in: "path" }], responseKind: "void", security: [[{ scheme: "MuseumPlaceholderAuth", kind: "basic" }]] },
-    updateSpecialEvent: { id: "updateSpecialEvent", method: "PATCH", path: "/special-events/{eventId}", tags: ["Events"], params: [{ name: "eventId", in: "path" }], body: { contentType: "application/json" }, security: [[{ scheme: "MuseumPlaceholderAuth", kind: "basic" }]] },
-    buyMuseumTickets: { id: "buyMuseumTickets", method: "POST", path: "/tickets", tags: ["Tickets"], body: { contentType: "application/json" }, security: [[{ scheme: "MuseumPlaceholderAuth", kind: "basic" }]] },
-    getTicketCode: { id: "getTicketCode", method: "GET", path: "/tickets/{ticketId}/qr", tags: ["Tickets"], params: [{ name: "ticketId", in: "path" }], responseKind: "blob", security: [[{ scheme: "MuseumPlaceholderAuth", kind: "basic" }]] }
+    listMenuItems: { id: "listMenuItems", method: "GET", path: "/menu", tags: ["Products"], params: [{ name: "after", in: "query" }, { name: "before", in: "query" }, { name: "sort", in: "query" }, { name: "filter", in: "query" }, { name: "search", in: "query" }, { name: "limit", in: "query" }] },
+    createMenuItem: { id: "createMenuItem", method: "POST", path: "/menu", tags: ["Products"], body: { contentType: "multipart/form-data" }, security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
+    deleteMenuItem: { id: "deleteMenuItem", method: "DELETE", path: "/menu/{menuItemId}", tags: ["Products"], params: [{ name: "menuItemId", in: "path" }], responseKind: "void", security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
+    getMenuItemPhoto: { id: "getMenuItemPhoto", method: "GET", path: "/menu-item-images/{menuItemId}", tags: ["Products"], params: [{ name: "menuItemId", in: "path" }, { name: "photoSize", in: "query" }], responseKind: "blob" },
+    listOrders: { id: "listOrders", method: "GET", path: "/orders", tags: ["Orders"], params: [{ name: "filter", in: "query" }, { name: "sort", in: "query" }, { name: "limit", in: "query" }, { name: "after", in: "query" }, { name: "before", in: "query" }, { name: "search", in: "query" }], security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
+    createOrder: { id: "createOrder", method: "POST", path: "/orders", tags: ["Orders"], body: { contentType: "application/json" }, security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
+    getOrderById: { id: "getOrderById", method: "GET", path: "/orders/{orderId}", tags: ["Orders"], params: [{ name: "orderId", in: "path" }], security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
+    deleteOrder: { id: "deleteOrder", method: "DELETE", path: "/orders/{orderId}", tags: ["Orders"], params: [{ name: "orderId", in: "path" }], responseKind: "void", security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
+    updateOrder: { id: "updateOrder", method: "PATCH", path: "/orders/{orderId}", tags: ["Orders"], params: [{ name: "orderId", in: "path" }], body: { contentType: "application/json" }, security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
+    listOrderItems: { id: "listOrderItems", method: "GET", path: "/order-items", tags: ["Orders"], params: [{ name: "filter", in: "query" }], security: [[{ scheme: "OAuth2", kind: "bearer" }]] },
+    getRevenue: { id: "getRevenue", method: "GET", path: "/revenue", tags: ["Statistics"], params: [{ name: "startDate", in: "query" }, { name: "endDate", in: "query" }], security: [[{ scheme: "ApiKey", kind: "apiKey", name: "X-API-Key", in: "header" }], [{ scheme: "OAuth2", kind: "bearer" }]] },
+    registerOAuth2Client: { id: "registerOAuth2Client", method: "POST", path: "/oauth2/register", tags: ["Authorization"], body: { contentType: "application/json" } },
+    getOAuth2Client: { id: "getOAuth2Client", method: "GET", path: "/oauth2/register/{clientId}", tags: ["Authorization"], params: [{ name: "clientId", in: "path" }], security: [[{ scheme: "RegistrationAccessToken", kind: "bearer" }]] },
+    updateOAuth2Client: { id: "updateOAuth2Client", method: "PUT", path: "/oauth2/register/{clientId}", tags: ["Authorization"], params: [{ name: "clientId", in: "path" }], body: { contentType: "application/json" }, security: [[{ scheme: "RegistrationAccessToken", kind: "bearer" }]] },
+    deleteOAuth2Client: { id: "deleteOAuth2Client", method: "DELETE", path: "/oauth2/register/{clientId}", tags: ["Authorization"], params: [{ name: "clientId", in: "path" }], responseKind: "void", security: [[{ scheme: "RegistrationAccessToken", kind: "bearer" }]] },
+    createAccessToken: { id: "createAccessToken", method: "POST", path: "/oauth2/token", tags: ["Authorization"], body: { contentType: "application/x-www-form-urlencoded" } },
+    revokeToken: { id: "revokeToken", method: "POST", path: "/oauth2/revoke", tags: ["Authorization"], body: { contentType: "application/x-www-form-urlencoded" }, responseKind: "void" },
+    getAuthorizationServerMetadata: { id: "getAuthorizationServerMetadata", method: "GET", path: "/.well-known/oauth-authorization-server", tags: ["Authorization"] }
 } as const satisfies Record<string, OperationDescriptor>;
 
 export type OperationId = (typeof OPERATIONS)[keyof typeof OPERATIONS]["id"];
@@ -2021,7 +2626,7 @@ export function createClient<
   return createClientCore<Ops, Id, Path, Tag>(operations, config, { resolveAuth });
 }
 
-export const client = createClient<Ops, OperationId, OperationPath, OperationTag>(OPERATIONS, { serverUrl: "https://api.fake-museum-example.com/v1.1", clientHeader: "redocly-client-generator" });
+export const client = createClient<Ops, OperationId, OperationPath, OperationTag>(OPERATIONS, { serverUrl: "https://api.cafe.redocly.com", clientHeader: "redocly-client-generator" });
 
 export const { configure, use } = client;
-export const { getMuseumHours, listSpecialEvents, createSpecialEvent, getSpecialEvent, deleteSpecialEvent, updateSpecialEvent, buyMuseumTickets, getTicketCode } = client;
+export const { listMenuItems, createMenuItem, deleteMenuItem, getMenuItemPhoto, listOrders, createOrder, getOrderById, deleteOrder, updateOrder, listOrderItems, getRevenue, registerOAuth2Client, getOAuth2Client, updateOAuth2Client, deleteOAuth2Client, createAccessToken, revokeToken, getAuthorizationServerMetadata } = client;
